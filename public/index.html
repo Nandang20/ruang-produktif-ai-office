@@ -26,7 +26,7 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:1px solid
 </style>
 </head>
 <body>
-<header class="top"><div class="logo">✦ RUANG PRODUKTIF <span>AI OFFICE V2</span></div><nav class="nav"><button class="active" onclick="scrollTo({top:0,behavior:'smooth'})">🏢 Kantor</button><button onclick="document.getElementById('workers').scrollIntoView({behavior:'smooth'})">👥 Pegawai AI</button><button onclick="document.getElementById('work').scrollIntoView({behavior:'smooth'})">📋 Tugas</button><button onclick="document.getElementById('work').scrollIntoView({behavior:'smooth'})">🎬 Studio Konten</button></nav><span class="online">● ONLINE</span></header>
+<header class="top"><div class="logo">✦ RUANG PRODUKTIF <span>AI OFFICE V2</span></div><nav class="nav"><button class="active" onclick="scrollTo({top:0,behavior:'smooth'})">🏢 Kantor</button><button onclick="document.getElementById('workers').scrollIntoView({behavior:'smooth'})">👥 Pegawai AI</button><button onclick="document.getElementById('work').scrollIntoView({behavior:'smooth'})">📋 Tugas</button><button onclick="document.getElementById('videoStudio').scrollIntoView({behavior:'smooth'})">🎬 Studio Konten</button></nav><span class="online">● ONLINE</span></header>
 <main class="wrap">
 <section class="stats"><div class="stat"><small>Target konten harian</small><strong>3 video</strong><em>Produksi TikTok</em></div><div class="stat"><small>Ruang kerja</small><strong>5 ruang</strong><em>Termasuk ruang meeting</em></div><div class="stat"><small>Pegawai virtual</small><strong>5 orang</strong><em>Tim AI</em></div><div class="stat"><small>Status sistem</small><strong id="systemState">Memeriksa…</strong><em id="systemSub">Cloudflare Workers AI</em></div></section>
 <section class="office" id="workers"><div class="wall"></div><div class="window"><div class="city"><i></i><i></i><i></i><i></i><i></i><i></i></div></div><div class="sign">✦ RUANG PRODUKTIF<br><b>AI OFFICE V2</b></div><div class="shelf"></div><div class="roomlabel">VIRTUAL OFFICE • TEAM CONTENT CREATOR</div><div class="floor"></div><div class="plant" style="left:2%"></div><div class="plant" style="right:2%"></div>
@@ -38,6 +38,40 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:1px solid
 <section class="sidegrid" id="work"><div class="panel"><h2>🧠 Ruang kerja pegawai AI sungguhan</h2><p class="muted">Pilih pegawai, berikan instruksi, lalu AI akan mengerjakan tugas melalui Cloudflare Workers AI.</p><div class="formgrid"><div><label>Pegawai</label><select id="agentRole"><option value="manager">AI Manager</option><option value="researcher">AI Researcher</option><option value="scriptwriter">AI Scriptwriter</option><option value="video">AI Video Creator</option><option value="publisher">AI Publisher</option></select></div><div><label>Jenis pekerjaan</label><select id="jobType"><option value="general">Pekerjaan umum</option><option value="tiktok">Paket konten TikTok</option><option value="plan">Rencana kerja harian</option><option value="review">Evaluasi hasil konten</option></select></div><div class="full"><label>Instruksi untuk pegawai</label><textarea id="agentPrompt" placeholder="Contoh: Buat 3 ide video TikTok motivasi dengan hook kuat untuk akun Ruang Produktif."></textarea></div></div><div class="actions"><button id="runAgent" onclick="runAgent()">Kirim pekerjaan ke AI</button><button class="secondary" onclick="checkAI()">Cek koneksi AI</button></div><div class="notice" id="aiStatus">Memeriksa koneksi Cloudflare…</div><div class="result" id="agentOutput">Hasil kerja pegawai AI akan muncul di sini.</div><div class="muted" style="font-size:12px;margin-top:8px">Animasi pegawai adalah visual kantor; hasil pekerjaan berasal dari server AI jika koneksi berhasil.</div></div>
 <aside class="panel"><h2>📊 Aktivitas kantor</h2><div class="activity" id="activity">Tim AI siap menerima pekerjaan.</div><h2 style="margin-top:18px">📈 Ringkasan tim</h2><div id="doneText">0 pekerjaan selesai</div><div class="progress"><span id="progressBar"></span></div><div class="workerlist"><div class="workerrow"><span>AI Manager</span><span class="pill" id="status-manager">Siap</span></div><div class="workerrow"><span>AI Researcher</span><span class="pill" id="status-researcher">Siap</span></div><div class="workerrow"><span>AI Scriptwriter</span><span class="pill" id="status-scriptwriter">Siap</span></div><div class="workerrow"><span>AI Video Creator</span><span class="pill" id="status-video">Siap</span></div><div class="workerrow"><span>AI Publisher</span><span class="pill" id="status-publisher">Siap</span></div></div></aside></section>
 </main>
+
+<section id="videoStudio" style="margin:20px auto;padding:22px;max-width:1200px;background:#102442;color:white;border:1px solid #28517b;border-radius:16px;">
+  <h2>🎬 Studio Video AI</h2>
+  <p>Ubah hasil kerja tim AI menjadi video pendek.</p>
+
+  <label for="videoTitle">Judul video</label>
+  <input id="videoTitle" type="text"
+    placeholder="Contoh: Jangan Menyerah"
+    style="display:block;width:100%;padding:12px;margin:8px 0 16px;">
+
+  <label for="videoNarration">Naskah narasi</label>
+  <textarea id="videoNarration" rows="6"
+    placeholder="Masukkan naskah dari AI Scriptwriter..."
+    style="display:block;width:100%;padding:12px;margin:8px 0 16px;"></textarea>
+
+  <label for="videoVoice">Suara narator</label>
+  <select id="videoVoice" style="display:block;padding:12px;margin:8px 0 16px;width:100%;">
+    <option value="id-ID">Bahasa Indonesia</option>
+  </select>
+
+  <button id="createVideoBtn" type="button"
+    style="padding:14px 22px;background:#12b9e9;color:#06172b;border:0;border-radius:10px;font-weight:bold;">
+    🎥 Buat Video
+  </button>
+
+  <div style="margin-top:20px;">
+    <h3>Pratinjau Video</h3>
+    <video id="videoPreview" controls playsinline
+      style="width:100%;max-width:360px;background:#000;border-radius:12px;aspect-ratio:9/16;"></video>
+    <p id="videoStatus">Studio Video siap dikembangkan.</p>
+    <a id="downloadVideo" style="display:none;color:#65dfff;" download="ruang-produktif-video.webm">Unduh Video</a>
+  </div>
+</section>
+
 <script>
 const WORKER_URL_KEY="rp_worker_url";
 const DEFAULT_WORKER="https://ruang-produktif-ai-office.bnr8gjj6wm.workers.dev";
@@ -108,6 +142,122 @@ async function runAgent() {
     btn.textContent = "Kirim pekerjaan ke AI";
   }
 }
+
+// ===== STUDIO VIDEO AI =====
+document.getElementById("createVideoBtn").addEventListener("click", async () => {
+  const title = document.getElementById("videoTitle").value.trim() || "Jangan Menyerah";
+  const narration = document.getElementById("videoNarration").value.trim();
+  const status = document.getElementById("videoStatus");
+  const button = document.getElementById("createVideoBtn");
+  const preview = document.getElementById("videoPreview");
+  const download = document.getElementById("downloadVideo");
+
+  if (!narration) {
+    status.textContent = "Masukkan naskah narasi terlebih dahulu.";
+    return;
+  }
+
+  if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) {
+    status.textContent = "Browser ini belum mendukung perekaman video.";
+    return;
+  }
+
+  button.disabled = true;
+  status.textContent = "Sedang membuat video...";
+
+  const canvas = document.createElement("canvas");
+  canvas.width = 1080;
+  canvas.height = 1920;
+  const ctx = canvas.getContext("2d");
+
+  const sentences = narration.match(/[^.!?]+[.!?]*/g) || [narration];
+  const scenes = sentences.map(s => s.trim()).filter(Boolean);
+  const stream = canvas.captureStream(30);
+
+  const mime = ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"]
+    .find(type => MediaRecorder.isTypeSupported(type));
+
+  if (!mime) {
+    button.disabled = false;
+    status.textContent = "Format video tidak didukung browser.";
+    return;
+  }
+
+  const recorder = new MediaRecorder(stream, { mimeType: mime });
+  const chunks = [];
+
+  recorder.ondataavailable = e => {
+    if (e.data.size) chunks.push(e.data);
+  };
+
+  recorder.onstop = () => {
+    const blob = new Blob(chunks, { type: mime });
+    const url = URL.createObjectURL(blob);
+    preview.src = url;
+    download.href = url;
+    download.style.display = "inline-block";
+    status.textContent = "Video berhasil dibuat! Silakan putar atau unduh.";
+    button.disabled = false;
+    stream.getTracks().forEach(track => track.stop());
+  };
+
+  function drawScene(index) {
+    const gradient = ctx.createLinearGradient(0, 0, 1080, 1920);
+    gradient.addColorStop(0, "#102442");
+    gradient.addColorStop(1, "#07101f");
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, 1080, 1920);
+
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#45d9ff";
+    ctx.font = "bold 65px Arial";
+    ctx.fillText("RUANG PRODUKTIF", 540, 220);
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 82px Arial";
+    ctx.fillText(title.slice(0, 28), 540, 430);
+
+    ctx.fillStyle = "#f5f5f5";
+    ctx.font = "bold 62px Arial";
+
+    const words = (scenes[index] || "").split(/\s+/);
+    let line = "";
+    let y = 850;
+
+    for (const word of words) {
+      const test = line ? line + " " + word : word;
+      if (ctx.measureText(test).width > 850) {
+        ctx.fillText(line, 540, y);
+        line = word;
+        y += 95;
+      } else {
+        line = test;
+      }
+    }
+    if (line) ctx.fillText(line, 540, y);
+
+    ctx.fillStyle = "#45d9ff";
+    ctx.font = "38px Arial";
+    ctx.fillText("SEMANGAT • TERUS BERJUANG", 540, 1690);
+    ctx.fillText((index + 1) + " / " + scenes.length, 540, 1790);
+  }
+
+  recorder.start();
+
+  let index = 0;
+  drawScene(index);
+
+  const timer = setInterval(() => {
+    index++;
+    if (index >= scenes.length) {
+      clearInterval(timer);
+      recorder.stop();
+      return;
+    }
+    drawScene(index);
+  }, 4000);
+});
+
 checkAI(); 
 </script>
 </body>

@@ -47,8 +47,68 @@ function workerUrl(){return (localStorage.getItem(WORKER_URL_KEY)||DEFAULT_WORKE
 function setStatus(role,text){const el=document.getElementById("status-"+role);if(el)el.textContent=text;document.querySelectorAll(".employee").forEach(e=>e.classList.toggle("active",e.dataset.role===role))}
 function addActivity(text){const a=document.getElementById("activity");a.textContent=new Date().toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"})+" — "+text}
 async function checkAI(){const s=document.getElementById("aiStatus"),sys=document.getElementById("systemState"),sub=document.getElementById("systemSub");s.textContent="Memeriksa koneksi…";try{const r=await fetch(workerUrl()+"/api/health");const d=await r.json();if(!r.ok||d.ok!==true)throw new Error(d.error||"Server AI belum siap");s.textContent="✓ Terhubung ke Cloudflare Workers AI. "+(d.model||d.message||"AI siap digunakan");sys.textContent="Online";sys.style.color="#35e6b2";sub.textContent="Cloudflare Workers AI aktif"}catch(e){s.textContent="Koneksi gagal: "+e.message;sys.textContent="Offline";sys.style.color="#ff9b9b";sub.textContent="Periksa Worker URL atau deployment"}}
-async function runAgent(){const role=document.getElementById("agentRole").value,prompt=document.getElementById("agentPrompt").value.trim(),jobType=document.getElementById("jobType").value,btn=document.getElementById("runAgent"),out=document.getElementById("agentOutput"),status=document.getElementById("aiStatus");if(!prompt){status.textContent="Masukkan instruksi terlebih dahulu.";return}btn.disabled=true;btn.textContent="AI sedang bekerja…";out.textContent="Pegawai sedang menerima tugas dan memprosesnya…";setStatus(role,"Bekerja");addActivity(roleNames[role]+" mulai mengerjakan tugas.");try{const r=await fetch(workerUrl()+"/api/agent",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({role,jobType,prompt})});let d;try{d=await r.json()}catch{throw new Error("Respons server bukan JSON")}if(!r.ok)throw new Error(d.error||"Permintaan gagal ("+r.status+")");if(!d.output)throw new Error("Server merespons tetapi hasil AI kosong.");out.textContent=d.output;status.textContent="✓ "+roleNames[role]+" selesai memproses tugas.";setStatus(role,"Selesai");completed++;document.getElementById("doneText").textContent=completed+" pekerjaan selesai";document.getElementById("progressBar").style.width=Math.min(completed*20,100)+"%";addActivity(roleNames[role]+" menyelesaikan pekerjaan.");}catch(e){out.textContent="Tidak dapat menjalankan AI: "+e.message;status.textContent="Gagal memproses tugas. Periksa koneksi dan konfigurasi server.";setStatus(role,"Perlu dicek");addActivity("Tugas "+roleNames[role]+" gagal: "+e.message)}finally{btn.disabled=false;btn.textContent="Kirim pekerjaan ke AI"}}
-checkAI();
+
+async function runAgent() {
+  const prompt = document.getElementById("agentPrompt").value.trim();
+  const btn = document.getElementById("runAgent");
+  const out = document.getElementById("agentOutput");
+  const status = document.getElementById("aiStatus");
+
+  if (!prompt) {
+    status.textContent = "Masukkan topik konten terlebih dahulu.";
+    return;
+  }
+
+  btn.disabled = true;
+  btn.textContent = "Tim AI sedang bekerja...";
+  out.textContent = "Manager membagi tugas kepada seluruh pegawai AI...";
+
+  addActivity("AI Manager memulai koordinasi tim.");
+  
+  try {
+    const response = await fetch(workerUrl() + "/api/team-workflow", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ prompt })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok || !data.ok) {
+      throw new Error(data.error || "Proses tim gagal.");
+    }
+
+    const team = data.team;
+
+    out.textContent =
+      "HASIL KERJA TIM RUANG PRODUKTIF AI OFFICE\n\n" +
+      "1. AI MANAGER\n" + team.manager + "\n\n" +
+      "2. AI RESEARCHER\n" + team.researcher + "\n\n" +
+      "3. AI SCRIPTWRITER\n" + team.scriptwriter + "\n\n" +
+      "4. AI VIDEO CREATOR\n" + team.video + "\n\n" +
+      "5. AI PUBLISHER\n" + team.publisher;
+
+    status.textContent = "✓ Kelima pegawai berhasil menyelesaikan tugas.";
+
+    completed++;
+    document.getElementById("doneText").textContent =
+      completed + " pekerjaan selesai";
+
+    document.getElementById("progressBar").style.width =
+      Math.min(completed * 20, 100) + "%";
+
+    addActivity("Kelima pegawai AI menyelesaikan proyek konten.");
+
+  } catch (error) {
+    out.textContent = "Gagal menjalankan tim AI: " + error.message;
+    status.textContent = "Periksa koneksi Cloudflare Workers AI.";
+    addActivity("Koordinasi tim AI gagal.");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Kirim pekerjaan ke AI";
+  }
+}
+checkAI(); 
 </script>
 </body>
 </html>

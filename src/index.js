@@ -30,6 +30,79 @@ export default {
        return Response.json({error:"Model AI gagal memproses permintaan: "+String(e?.message || e)}, {status:502,headers:cors});
      }
    }
+   
+if (url.pathname === "/api/team-workflow" && request.method === "POST") {
+  if (!env.AI) {
+    return Response.json({ error: "Cloudflare Workers AI belum aktif" }, { status: 503 });
+  }
+
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return Response.json({ error: "Format permintaan tidak valid" }, { status: 400 });
+  }
+
+  const topic = String(body.prompt || "").trim().slice(0, 3000);
+  if (!topic) {
+    return Response.json({ error: "Instruksi konten belum diisi" }, { status: 400 });
+  }
+
+  const runEmployee = async (role, task) => {
+    const result = await env.AI.run(MODEL, {
+      messages: [
+        { role: "system", content: ROLES[role] || ROLES.manager },
+        { role: "user", content: task }
+      ]
+    });
+
+    return result?.response || result?.output_text || "Pegawai belum memberikan hasil.";
+  };
+
+  try {
+    const manager = await runEmployee(
+      "manager",
+      "Atur proyek konten TikTok berikut dan tentukan hasil yang harus dibuat setiap pegawai: " + topic
+    );
+
+    const research = await runEmployee(
+      "researcher",
+      "Berdasarkan arahan Manager:\n" + manager + "\nTopik: " + topic +
+      "\nBuat riset ide, target penonton, dan sudut konten."
+    );
+
+    const script = await runEmployee(
+      "scriptwriter",
+      "Berdasarkan riset berikut:\n" + research +
+      "\nBuat hook 3 detik, naskah narasi, dan teks layar untuk topik: " + topic
+    );
+
+    const video = await runEmployee(
+      "video",
+      "Berdasarkan naskah berikut:\n" + script +
+      "\nBuat storyboard video vertikal TikTok 9:16, adegan, visual, gerakan, dan durasi."
+    );
+
+    const publisher = await runEmployee(
+      "publisher",
+      "Siapkan paket publikasi berdasarkan naskah:\n" + script +
+      "\nStoryboard:\n" + video +
+      "\nBuat caption, hashtag relevan, CTA, dan judul."
+    );
+
+    return Response.json({
+      ok: true,
+      workflow: "completed",
+      team: { manager, researcher: research, scriptwriter: script, video, publisher }
+    });
+  } catch (error) {
+    return Response.json({
+      ok: false,
+      error: "Proses kerja tim gagal: " + String(error.message || error)
+    }, { status: 500 });
+  }
+}
+
    if (url.pathname.startsWith("/api/")) return Response.json({error:"Endpoint tidak ditemukan."},{status:404,headers:cors});
    return env.ASSETS.fetch(request);
  }

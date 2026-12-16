@@ -48,16 +48,38 @@ if (url.pathname === "/api/team-workflow" && request.method === "POST") {
     return Response.json({ error: "Instruksi konten belum diisi" }, { status: 400 });
   }
 
-  const runEmployee = async (role, task) => {
-    const result = await env.AI.run(MODEL, {
-      messages: [
-        { role: "system", content: ROLES[role] || ROLES.manager },
-        { role: "user", content: task }
-      ]
-    });
 
-    return result?.response || result?.output_text || "Pegawai belum memberikan hasil.";
-  };
+const runEmployee = async (role, task) => {
+  const result = await env.AI.run(MODEL, {
+    messages: [
+      {
+        role: "system",
+        content: ROLES[role] || ROLES.manager
+      },
+      {
+        role: "user",
+        content: task
+      }
+    ],
+    max_tokens: 1000
+  });
+
+  const output =
+    typeof result === "string" ? result :
+    result?.response ??
+    result?.result?.response ??
+    result?.output_text ??
+    result?.result?.output_text ??
+    result?.choices?.[0]?.message?.content ??
+    result?.result?.choices?.[0]?.message?.content;
+
+  if (typeof output !== "string" || !output.trim()) {
+    console.log("Hasil Workers AI:", JSON.stringify(result));
+    throw new Error("Hasil AI kosong atau format jawaban tidak dikenali.");
+  }
+
+  return output.trim();
+};
 
   try {
     const manager = await runEmployee(

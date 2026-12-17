@@ -323,7 +323,7 @@ if (url.pathname === "/api/team-workflow" && request.method === "POST") {
       "\n- Pisahkan setiap adegan dengan tanda titik." +
       "\n- Keluarkan hanya 5 kalimat naskah video."
     );
-    ```
+    
     const video = await runEmployee(
       "video",
       "Berdasarkan naskah berikut:\n" + script +

@@ -214,8 +214,28 @@ document.getElementById("createVideoBtn").addEventListener("click", async () => 
     ctx.fillText("RUANG PRODUKTIF", 540, 220);
 
     ctx.fillStyle = "#ffffff";
-    ctx.font = "bold 82px Arial";
-    ctx.fillText(title.slice(0, 28), 540, 430);
+    ctx.font = "bold 64px Arial";
+    ctx.textAlign = "center";
+
+    const titleWords = title.trim().split(/\s+/);
+    let titleLine = "";
+    let titleY = 430;
+
+    for (const word of titleWords) {
+      const test = titleLine ? titleLine + " " + word : word;
+
+      if (ctx.measureText(test).width > 900 && titleLine) {
+        ctx.fillText(titleLine, 540, titleY);
+        titleLine = word;
+        titleY += 78;
+      } else {
+        titleLine = test;
+      }
+    }
+
+    if (titleLine) {
+      ctx.fillText(titleLine, 540, titleY);
+    }
 
     ctx.fillStyle = "#f5f5f5";
     ctx.font = "bold 62px Arial";

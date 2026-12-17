@@ -231,10 +231,51 @@ const runEmployee = async (role, task) => {
       "Atur proyek konten TikTok berikut dan tentukan hasil yang harus dibuat setiap pegawai: " + topic
     );
 
+    // AI RESEARCHER: mencari informasi nyata melalui Tavily
+    const searchResponse = await fetch("https://api.tavily.com/search", {
+      method: "POST",
+      headers: {
+        "Authorization": "Bearer " + env.TAVILY_API_KEY,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        query: topic,
+        search_depth: "advanced",
+        topic: "general",
+        max_results: 7,
+        include_answer: true
+      })
+    });
+
+    if (!searchResponse.ok) {
+      throw new Error("Pencarian Tavily gagal: HTTP " + searchResponse.status);
+    }
+
+    const searchData = await searchResponse.json();
+
+    const researchSources = (searchData.results || [])
+      .map((item, index) => ({
+        number: index + 1,
+        title: item.title || "",
+        url: item.url || "",
+        content: String(item.content || "").slice(0, 1800)
+      }))
+      .filter(item => item.url && item.content);
+
+    if (!researchSources.length) {
+      throw new Error("Tavily tidak menemukan sumber riset.");
+    }
+
     const research = await runEmployee(
       "researcher",
-      "Berdasarkan arahan Manager:\n" + manager + "\nTopik: " + topic +
-      "\nBuat riset ide, target penonton, dan sudut konten."
+      "Kamu harus melakukan riset berdasarkan hasil pencarian internet berikut. " +
+      "Arahan Manager: " + manager +
+      "\nTopik: " + topic +
+      "\nJawaban singkat Tavily: " + (searchData.answer || "Tidak tersedia") +
+      "\nSUMBER INTERNET:\n" + JSON.stringify(researchSources) +
+      "\n\nBuat laporan berisi fakta, tren, target penonton, ide konten, " +
+      "sudut pandang unik, dan cantumkan URL sumber untuk fakta penting. " +
+      "Jangan mengarang informasi."
     );
 
     const script = await runEmployee(

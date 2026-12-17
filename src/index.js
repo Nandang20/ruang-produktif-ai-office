@@ -208,14 +208,34 @@ const runEmployee = async (role, task) => {
     max_tokens: 1000
   });
 
-  const output =
-    typeof result === "string" ? result :
-    result?.response ??
-    result?.result?.response ??
-    result?.output_text ??
-    result?.result?.output_text ??
-    result?.choices?.[0]?.message?.content ??
-    result?.result?.choices?.[0]?.message?.content;
+const candidates = [
+  result,
+  result?.response,
+  result?.result,
+  result?.result?.response,
+  result?.output_text,
+  result?.result?.output_text,
+  result?.choices?.[0]?.message?.content,
+  result?.result?.choices?.[0]?.message?.content,
+  result?.content,
+  result?.message?.content
+];
+
+const output = candidates.map(value => {
+  if (typeof value === "string") return value;
+
+  if (Array.isArray(value)) {
+    return value.map(item =>
+      typeof item === "string" ? item : item?.text || item?.content || ""
+    ).join("\n");
+  }
+
+  if (value && typeof value === "object") {
+    return value.text || value.content || "";
+  }
+
+  return "";
+}).find(value => typeof value === "string" && value.trim());
 
   if (typeof output !== "string" || !output.trim()) {
     console.log("Hasil Workers AI:", JSON.stringify(result));

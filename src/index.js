@@ -175,96 +175,106 @@ export default {
      }
    }
    
+
 if (url.pathname === "/api/team-workflow" && request.method === "POST") {
   if (!env.AI) {
-    return Response.json({ error: "Cloudflare Workers AI belum aktif" }, { status: 503 });
+    return Response.json(
+      { error: "Cloudflare Workers AI belum aktif." },
+      { status: 503, headers: cors }
+    );
+  }
+
+  if (!env.TAVILY_API_KEY) {
+    return Response.json(
+      { error: "Secret TAVILY_API_KEY belum ditemukan." },
+      { status: 503, headers: cors }
+    );
   }
 
   let body;
   try {
     body = await request.json();
   } catch {
-    return Response.json({ error: "Format permintaan tidak valid" }, { status: 400 });
+    return Response.json(
+      { error: "Format permintaan tidak valid." },
+      { status: 400, headers: cors }
+    );
   }
 
   const topic = String(body.prompt || "").trim().slice(0, 3000);
+
   if (!topic) {
-    return Response.json({ error: "Instruksi konten belum diisi" }, { status: 400 });
+    return Response.json(
+      { error: "Instruksi konten belum diisi." },
+      { status: 400, headers: cors }
+    );
   }
 
+  async function runEmployee(role, task) {
+    const result = await env.AI.run(MODEL, {
+      messages: [
+        {
+          role: "system",
+          content: ROLES[role] || ROLES.manager
+        },
+        {
+          role: "user",
+          content: task
+        }
+      ],
+      max_tokens: 1600,
+      chat_template_kwargs: {
+        enable_thinking: false
+      }
+    });
 
-const result = await env.AI.run(MODEL, {
-  messages: [
-    { role: "system", content: ROLES[role] || ROLES.manager },
-    { role: "user", content: task }
-  ],
-  max_tokens: 1000,
-  chat_template_kwargs: {
-    enable_thinking: false
+    const output =
+      result?.response ||
+      result?.output_text ||
+      result?.choices?.[0]?.message?.content ||
+      result?.result?.response ||
+      result?.result?.output_text ||
+      result?.result?.choices?.[0]?.message?.content ||
+      "";
+
+    if (typeof output !== "string" || !output.trim()) {
+      console.log("Hasil Workers AI:", JSON.stringify(result));
+      throw new Error(
+        "AI " + role + " tidak menghasilkan teks jawaban."
+      );
+    }
+
+    return output.trim();
   }
-});
-
-const candidates = [
-  result,
-  result?.response,
-  result?.result,
-  result?.result?.response,
-  result?.output_text,
-  result?.result?.output_text,
-  result?.choices?.[0]?.message?.content,
-  result?.result?.choices?.[0]?.message?.content,
-  result?.content,
-  result?.message?.content
-];
-
-const output = candidates.map(value => {
-  if (typeof value === "string") return value;
-
-  if (Array.isArray(value)) {
-    return value.map(item =>
-      typeof item === "string" ? item : item?.text || item?.content || ""
-    ).join("\n");
-  }
-
-  if (value && typeof value === "object") {
-    return value.text || value.content || "";
-  }
-
-  return "";
-}).find(value => typeof value === "string" && value.trim());
-
-  if (typeof output !== "string" || !output.trim()) {
-    console.log("Hasil Workers AI:", JSON.stringify(result));
-    throw new Error("Format hasil AI: " + JSON.stringify(result).slice(0, 1500));
-  }
-
-  return output.trim();
-};
 
   try {
     const manager = await runEmployee(
       "manager",
-      "Atur proyek konten TikTok berikut dan tentukan hasil yang harus dibuat setiap pegawai: " + topic
+      "Atur proyek konten TikTok berikut dan tentukan hasil kerja setiap pegawai: " + topic
     );
 
-    // AI RESEARCHER: mencari informasi nyata melalui Tavily
-    const searchResponse = await fetch("https://api.tavily.com/search", {
-      method: "POST",
-      headers: {
-        "Authorization": "Bearer " + env.TAVILY_API_KEY,
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        query: topic,
-        search_depth: "advanced",
-        topic: "general",
-        max_results: 7,
-        include_answer: true
-      })
-    });
+    const searchResponse = await fetch(
+      "https://api.tavily.com/search",
+      {
+        method: "POST",
+        headers: {
+          "Authorization": "Bearer " + env.TAVILY_API_KEY,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          query: topic,
+          search_depth: "advanced",
+          topic: "general",
+          max_results: 7,
+          include_answer: true
+        })
+      }
+    );
 
     if (!searchResponse.ok) {
-      throw new Error("Pencarian Tavily gagal: HTTP " + searchResponse.status);
+      throw new Error(
+        "Pencarian Tavily gagal: HTTP " + searchResponse.status
+      );
     }
 
     const searchData = await searchResponse.json();
@@ -284,45 +294,53 @@ const output = candidates.map(value => {
 
     const research = await runEmployee(
       "researcher",
-      "Kamu harus melakukan riset berdasarkan hasil pencarian internet berikut. " +
-      "Arahan Manager: " + manager +
+      "Lakukan riset berdasarkan hasil pencarian internet berikut." +
+      "\nArahan Manager: " + manager +
       "\nTopik: " + topic +
-      "\nJawaban singkat Tavily: " + (searchData.answer || "Tidak tersedia") +
+      "\nJawaban Tavily: " + (searchData.answer || "Tidak tersedia") +
       "\nSUMBER INTERNET:\n" + JSON.stringify(researchSources) +
-      "\n\nBuat laporan berisi fakta, tren, target penonton, ide konten, " +
-      "sudut pandang unik, dan cantumkan URL sumber untuk fakta penting. " +
-      "Jangan mengarang informasi."
+      "\nBuat laporan berisi fakta, tren, target penonton, ide konten, " +
+      "sudut pandang unik, dan URL sumber untuk fakta penting. " +
+      "Berikan jawaban akhir dalam teks biasa berbahasa Indonesia."
     );
 
     const script = await runEmployee(
       "scriptwriter",
-      "Berdasarkan riset berikut:\n" + research +
-      "\nBuat hook 3 detik, naskah narasi, dan teks layar untuk topik: " + topic
+      "Berdasarkan hasil riset berikut:\n" + research +
+      "\nBuat hook 3 detik, naskah, teks layar, dan CTA untuk: " + topic
     );
 
     const video = await runEmployee(
       "video",
       "Berdasarkan naskah berikut:\n" + script +
-      "\nBuat storyboard video vertikal TikTok 9:16, adegan, visual, gerakan, dan durasi."
+      "\nBuat storyboard video TikTok vertikal 9:16, " +
+      "lengkap dengan adegan, visual, gerakan, dan durasi."
     );
 
     const publisher = await runEmployee(
       "publisher",
-      "Siapkan paket publikasi berdasarkan naskah:\n" + script +
+      "Berdasarkan naskah:\n" + script +
       "\nStoryboard:\n" + video +
-      "\nBuat caption, hashtag relevan, CTA, dan judul."
+      "\nBuat judul, caption, hashtag, dan CTA."
     );
 
     return Response.json({
       ok: true,
       workflow: "completed",
-      team: { manager, researcher: research, scriptwriter: script, video, publisher }
-    });
+      team: {
+        manager,
+        researcher: research,
+        scriptwriter: script,
+        video,
+        publisher
+      }
+    }, { headers: cors });
+
   } catch (error) {
     return Response.json({
       ok: false,
       error: "Proses kerja tim gagal: " + String(error.message || error)
-    }, { status: 500 });
+    }, { status: 500, headers: cors });
   }
 }
 

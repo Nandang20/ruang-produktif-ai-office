@@ -13,6 +13,47 @@ export default {
    if (url.pathname === "/api/health") {
      return Response.json({ok:!!env.AI, model:MODEL, provider:"Cloudflare Workers AI"}, {headers:cors});
    }
+
+  if (url.pathname === "/api/generate-image" && request.method === "POST") {
+    if (!env.AI) {
+      return Response.json(
+        { error: "Cloudflare AI belum aktif." },
+        { status: 503, headers: cors }
+      );
+    }
+
+    try {
+      const body = await request.json();
+      const prompt = String(body.prompt || "").trim().slice(0, 2000);
+
+      if (!prompt) {
+        return Response.json(
+          { error: "Deskripsi gambar masih kosong." },
+          { status: 400, headers: cors }
+        );
+      }
+
+      const result = await env.AI.run(
+        "@cf/black-forest-labs/flux-1-schnell",
+        { prompt, steps: 4 }
+      );
+
+      if (!result?.image) {
+        throw new Error("Gambar tidak berhasil dibuat.");
+      }
+
+      return Response.json({
+        ok: true,
+        image: "data:image/jpeg;base64," + result.image
+      }, { headers: cors });
+
+    } catch (error) {
+      return Response.json({
+        error: "Gagal membuat gambar: " + String(error.message || error)
+      }, { status: 502, headers: cors });
+    }
+  }
+
    if (url.pathname === "/api/agent" && request.method === "POST") {
      if (!env.AI) return Response.json({error:"AI binding belum dikonfigurasi."},{status:503,headers:cors});
      let body;

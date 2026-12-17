@@ -304,12 +304,26 @@ if (url.pathname === "/api/team-workflow" && request.method === "POST") {
       "Berikan jawaban akhir dalam teks biasa berbahasa Indonesia."
     );
 
+
     const script = await runEmployee(
       "scriptwriter",
-      "Berdasarkan hasil riset berikut:\n" + research +
-      "\nBuat hook 3 detik, naskah, teks layar, dan CTA untuk: " + topic
+      "Kamu adalah penulis naskah video pendek profesional untuk TikTok, YouTube Shorts, dan Instagram Reels.\n" +
+      "Topik: " + topic +
+      "\nGunakan riset berikut sebagai referensi fakta, bukan untuk disalin: \n" + research +
+      "\n\nBUAT NASKAH VIDEO DENGAN ATURAN WAJIB:" +
+      "\n- Tepat 5 adegan." +
+      "\n- Setiap adegan hanya satu kalimat pendek." +
+      "\n- Setiap kalimat maksimal 12 kata." +
+      "\n- Kalimat pertama harus menjadi hook yang membuat penasaran." +
+      "\n- Setiap adegan harus memiliki gambaran visual yang berbeda." +
+      "\n- Gunakan bahasa Indonesia yang menarik, alami, emosional, dan mudah dipahami." +
+      "\n- Bangun alur: hook, masalah, solusi, manfaat, penutup." +
+      "\n- Jangan membuat laporan, penjelasan panjang, atau daftar fakta." +
+      "\n- Jangan menulis judul, label adegan, nomor, caption, atau hashtag." +
+      "\n- Pisahkan setiap adegan dengan tanda titik." +
+      "\n- Keluarkan hanya 5 kalimat naskah video."
     );
-
+    ```
     const video = await runEmployee(
       "video",
       "Berdasarkan naskah berikut:\n" + script +

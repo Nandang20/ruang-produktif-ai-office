@@ -193,20 +193,16 @@ if (url.pathname === "/api/team-workflow" && request.method === "POST") {
   }
 
 
-const runEmployee = async (role, task) => {
-  const result = await env.AI.run(MODEL, {
-    messages: [
-      {
-        role: "system",
-        content: ROLES[role] || ROLES.manager
-      },
-      {
-        role: "user",
-        content: task
-      }
-    ],
-    max_tokens: 1000
-  });
+const result = await env.AI.run(MODEL, {
+  messages: [
+    { role: "system", content: ROLES[role] || ROLES.manager },
+    { role: "user", content: task }
+  ],
+  max_tokens: 1000,
+  chat_template_kwargs: {
+    enable_thinking: false
+  }
+});
 
 const candidates = [
   result,

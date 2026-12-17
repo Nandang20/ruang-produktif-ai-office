@@ -239,7 +239,7 @@ const output = candidates.map(value => {
 
   if (typeof output !== "string" || !output.trim()) {
     console.log("Hasil Workers AI:", JSON.stringify(result));
-    throw new Error("Hasil AI kosong atau format jawaban tidak dikenali.");
+    throw new Error("Format hasil AI: " + JSON.stringify(result).slice(0, 1500));
   }
 
   return output.trim();

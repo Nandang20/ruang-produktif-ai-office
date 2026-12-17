@@ -261,7 +261,7 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:1px solid
 }
 /* FINAL LAYOUT AI OFFICE */
 .office {
-  height: 380px !important;
+  height: 480px !important;
 }
 
 .employee {
@@ -323,16 +323,10 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:1px solid
 </head>
 <body>
 <header class="top"><div class="logo">✦ RUANG PRODUKTIF <span>AI OFFICE V2</span></div><nav class="nav"><button class="active" onclick="scrollTo({top:0,behavior:'smooth'})">🏢 Kantor</button><button onclick="document.getElementById('workers').scrollIntoView({behavior:'smooth'})">👥 Pegawai AI</button><button onclick="document.getElementById('work').scrollIntoView({behavior:'smooth'})">📋 Tugas</button><button onclick="document.getElementById('videoStudio').scrollIntoView({behavior:'smooth'})">🎬 Studio Konten</button></nav><span class="online">● ONLINE</span>
- <script>
-document.addEventListener("DOMContentLoaded", () => {
-  const main = document.querySelector("main.wrap");
-  const work = document.getElementById("work");
-  const stats = main?.querySelector(".stats");
+<span class="online">● ONLINE</span>
+</header>
 
-  if (main && work && stats) {
-    main.insertBefore(work, stats);
-  }
-});
+<main class="wrap">
 </script>
 <main class="wrap">
 <section class="stats"><div class="stat"><small>Target konten harian</small><strong>3 video</strong><em>Produksi TikTok</em></div><div class="stat"><small>Ruang kerja</small><strong>5 ruang</strong><em>Termasuk ruang meeting</em></div><div class="stat"><small>Pegawai virtual</small><strong>5 orang</strong><em>Tim AI</em></div><div class="stat"><small>Status sistem</small><strong id="systemState">Memeriksa…</strong><em id="systemSub">Cloudflare Workers AI</em></div></section>

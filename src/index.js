@@ -53,6 +53,109 @@ export default {
       }, { status: 502, headers: cors });
     }
   }
+   
+  if (url.pathname === "/api/research" && request.method === "POST") {
+    if (!env.AI) {
+      return Response.json(
+        { ok: false, error: "Cloudflare AI belum aktif." },
+        { status: 503, headers: cors }
+      );
+    }
+
+    if (!env.TAVILY_API_KEY) {
+      return Response.json(
+        { ok: false, error: "Secret TAVILY_API_KEY belum ditemukan." },
+        { status: 503, headers: cors }
+      );
+    }
+
+    try {
+      const body = await request.json();
+      const query = String(body.query || "").trim().slice(0, 400);
+
+      if (!query) {
+        return Response.json(
+          { ok: false, error: "Topik riset masih kosong." },
+          { status: 400, headers: cors }
+        );
+      }
+
+      const searchResponse = await fetch("https://api.tavily.com/search", {
+        method: "POST",
+        headers: {
+          "Authorization": "Bearer " + env.TAVILY_API_KEY,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          query,
+          search_depth: "basic",
+          topic: "general",
+          max_results: 5,
+          include_answer: false
+        })
+      });
+
+      if (!searchResponse.ok) {
+        throw new Error("Pencarian Tavily gagal: HTTP " + searchResponse.status);
+      }
+
+      const searchData = await searchResponse.json();
+
+      const sources = (searchData.results || []).map((item, index) => ({
+        number: index + 1,
+        title: item.title || "Sumber tanpa judul",
+        url: item.url || "",
+        content: String(item.content || "").slice(0, 1500)
+      })).filter(item => item.url && item.content);
+
+      if (!sources.length) {
+        throw new Error("Tidak ditemukan sumber yang relevan.");
+      }
+
+      const aiResult = await env.AI.run(MODEL, {
+        messages: [
+          {
+            role: "system",
+            content: "Kamu adalah AI Researcher profesional. Analisis sumber internet yang diberikan. Gunakan bahasa Indonesia. Pisahkan fakta, insight, dan ide konten. Jangan mengarang fakta. Cantumkan nomor sumber seperti [1] dan [2] pada klaim yang didukung sumber."
+          },
+          {
+            role: "user",
+            content: "Lakukan riset untuk topik: " + query +
+              "\n\nHASIL PENCARIAN:\n" +
+              sources.map(s =>
+                "[" + s.number + "] " + s.title +
+                "\nURL: " + s.url +
+                "\nIsi: " + s.content
+              ).join("\n\n")
+          }
+        ],
+        max_tokens: 1600,
+        temperature: 0.3
+      });
+
+      const research =
+        aiResult?.response ||
+        aiResult?.output_text ||
+        aiResult?.choices?.[0]?.message?.content;
+
+      if (!research) {
+        throw new Error("AI belum menghasilkan laporan riset.");
+      }
+
+      return Response.json({
+        ok: true,
+        query,
+        research,
+        sources
+      }, { headers: cors });
+
+    } catch (error) {
+      return Response.json({
+        ok: false,
+        error: String(error.message || error)
+      }, { status: 502, headers: cors });
+    }
+  }
 
    if (url.pathname === "/api/agent" && request.method === "POST") {
      if (!env.AI) return Response.json({error:"AI binding belum dikonfigurasi."},{status:503,headers:cors});

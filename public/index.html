@@ -422,6 +422,15 @@ async function runAgent() {
       "3. AI SCRIPTWRITER\n" + team.scriptwriter + "\n\n" +
       "4. AI VIDEO CREATOR\n" + team.video + "\n\n" +
       "5. AI PUBLISHER\n" + team.publisher;
+      
+    // Kirim hasil Scriptwriter ke Studio Video
+    document.getElementById("videoTitle").value =
+      "Video Ruang Produktif AI Office";
+
+    document.getElementById("videoNarration").value =
+      team.scriptwriter;
+
+    document.getElementById("createVideoBtn").click();
 
     status.textContent = "✓ Kelima pegawai berhasil menyelesaikan tugas.";
 

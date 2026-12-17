@@ -422,7 +422,7 @@ async function runAgent() {
       "3. AI SCRIPTWRITER\n" + team.scriptwriter + "\n\n" +
       "4. AI VIDEO CREATOR\n" + team.video + "\n\n" +
       "5. AI PUBLISHER\n" + team.publisher;
-      
+
     // Kirim hasil Scriptwriter ke Studio Video
     document.getElementById("videoTitle").value =
       "Video Ruang Produktif AI Office";
@@ -453,7 +453,8 @@ async function runAgent() {
   }
 }
 
-// ===== STUDIO VIDEO AI =====
+
+// ===== STUDIO VIDEO AI BERGAMBAR =====
 document.getElementById("createVideoBtn").addEventListener("click", async () => {
   const title = document.getElementById("videoTitle").value.trim() || "Jangan Menyerah";
   const narration = document.getElementById("videoNarration").value.trim();
@@ -463,129 +464,205 @@ document.getElementById("createVideoBtn").addEventListener("click", async () => 
   const download = document.getElementById("downloadVideo");
 
   if (!narration) {
-    status.textContent = "Masukkan naskah narasi terlebih dahulu.";
+    status.textContent = "Masukkan naskah terlebih dahulu.";
     return;
   }
 
   if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) {
-    status.textContent = "Browser ini belum mendukung perekaman video.";
+    status.textContent = "Browser belum mendukung perekaman video.";
     return;
   }
 
   button.disabled = true;
-  status.textContent = "Sedang membuat video...";
 
-  const canvas = document.createElement("canvas");
-  canvas.width = 1080;
-  canvas.height = 1920;
-  const ctx = canvas.getContext("2d");
+  try {
+    status.textContent = "AI sedang menyiapkan adegan video...";
 
-  const sentences = narration.match(/[^.!?]+[.!?]*/g) || [narration];
-  const scenes = sentences.map(s => s.trim()).filter(Boolean);
-  const stream = canvas.captureStream(30);
+    const sentences = narration.match(/[^.!?]+[.!?]*/g) || [narration];
+    const cleanSentences = sentences.map(s => s.trim()).filter(Boolean);
+    const sceneCount = Math.min(5, cleanSentences.length);
+    const scenes = Array.from({ length: sceneCount }, (_, i) =>
+      cleanSentences
+        .filter((_, j) => j % sceneCount === i)
+        .join(" ")
+    );
 
-  const mime = ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"]
-    .find(type => MediaRecorder.isTypeSupported(type));
+    const images = [];
 
-  if (!mime) {
-    button.disabled = false;
-    status.textContent = "Format video tidak didukung browser.";
-    return;
-  }
+    for (let i = 0; i < scenes.length; i++) {
+      status.textContent = `AI sedang membuat gambar ${i + 1} dari ${scenes.length}...`;
 
-  const recorder = new MediaRecorder(stream, { mimeType: mime });
-  const chunks = [];
+      const response = await fetch("/api/generate-image", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          prompt: `Create a beautiful cinematic 3D illustration for a motivational vertical social media video. Scene: ${scenes[i]}. Visually expressive, vibrant colors, professional composition, detailed environment, no words, no letters, no watermark, portrait 9:16.`
+        })
+      });
 
-  recorder.ondataavailable = e => {
-    if (e.data.size) chunks.push(e.data);
-  };
+      const data = await response.json();
 
-  recorder.onstop = () => {
-    const blob = new Blob(chunks, { type: mime });
-    const url = URL.createObjectURL(blob);
-    preview.src = url;
-    download.href = url;
-    download.style.display = "inline-block";
-    status.textContent = "Video berhasil dibuat! Silakan putar atau unduh.";
-    button.disabled = false;
-    stream.getTracks().forEach(track => track.stop());
-  };
-
-  function drawScene(index) {
-    const gradient = ctx.createLinearGradient(0, 0, 1080, 1920);
-    gradient.addColorStop(0, "#102442");
-    gradient.addColorStop(1, "#07101f");
-    ctx.fillStyle = gradient;
-    ctx.fillRect(0, 0, 1080, 1920);
-
-    ctx.textAlign = "center";
-    ctx.fillStyle = "#45d9ff";
-    ctx.font = "bold 65px Arial";
-    ctx.fillText("RUANG PRODUKTIF", 540, 220);
-
-    ctx.fillStyle = "#ffffff";
-    ctx.font = "bold 64px Arial";
-    ctx.textAlign = "center";
-
-    const titleWords = title.trim().split(/\s+/);
-    let titleLine = "";
-    let titleY = 430;
-
-    for (const word of titleWords) {
-      const test = titleLine ? titleLine + " " + word : word;
-
-      if (ctx.measureText(test).width > 900 && titleLine) {
-        ctx.fillText(titleLine, 540, titleY);
-        titleLine = word;
-        titleY += 78;
-      } else {
-        titleLine = test;
+      if (!response.ok || !data.image) {
+        throw new Error(data.error || `Gambar ${i + 1} gagal dibuat.`);
       }
+
+      const img = new Image();
+      img.src = data.image;
+
+      await new Promise((resolve, reject) => {
+        img.onload = resolve;
+        img.onerror = () => reject(new Error("Gambar AI gagal dimuat."));
+      });
+
+      images.push(img);
     }
 
-    if (titleLine) {
-      ctx.fillText(titleLine, 540, titleY);
-    }
+    status.textContent = "Semua gambar siap. Sedang merangkai video...";
 
-    ctx.fillStyle = "#f5f5f5";
-    ctx.font = "bold 62px Arial";
+    const canvas = document.createElement("canvas");
+    canvas.width = 1080;
+    canvas.height = 1920;
+    const ctx = canvas.getContext("2d");
 
-    const words = (scenes[index] || "").split(/\s+/);
-    let line = "";
-    let y = 850;
+    const stream = canvas.captureStream(30);
+    const mime = [
+      "video/webm;codecs=vp9",
+      "video/webm;codecs=vp8",
+      "video/webm"
+    ].find(type => MediaRecorder.isTypeSupported(type));
 
-    for (const word of words) {
-      const test = line ? line + " " + word : word;
-      if (ctx.measureText(test).width > 850) {
-        ctx.fillText(line, 540, y);
-        line = word;
-        y += 95;
-      } else {
-        line = test;
+    if (!mime) throw new Error("Format video tidak didukung browser.");
+
+    const recorder = new MediaRecorder(stream, { mimeType: mime });
+    const chunks = [];
+    const sceneDuration = 4000;
+    let sceneIndex = 0;
+    let sceneStart = performance.now();
+    let animationFrame;
+
+    recorder.ondataavailable = e => {
+      if (e.data.size) chunks.push(e.data);
+    };
+
+    recorder.onerror = () => {
+      status.textContent = "Terjadi kesalahan saat merekam video.";
+      button.disabled = false;
+      stream.getTracks().forEach(track => track.stop());
+    };
+
+    recorder.onstop = () => {
+      cancelAnimationFrame(animationFrame);
+
+      const blob = new Blob(chunks, { type: mime });
+      const url = URL.createObjectURL(blob);
+
+      preview.src = url;
+      preview.load();
+
+      download.href = url;
+      download.download = "Ruang-Produktif-AI-Video.webm";
+      download.style.display = "inline-block";
+
+      status.textContent = "Video bergambar berhasil dibuat! Silakan putar atau unduh.";
+      button.disabled = false;
+      stream.getTracks().forEach(track => track.stop());
+    };
+
+    function drawWrappedText(text, y, maxWidth, lineHeight, fontSize) {
+      ctx.font = `bold ${fontSize}px Arial`;
+      const words = text.split(/\s+/);
+      let line = "";
+      const lines = [];
+
+      for (const word of words) {
+        const test = line ? line + " " + word : word;
+
+        if (ctx.measureText(test).width > maxWidth && line) {
+          lines.push(line);
+          line = word;
+        } else {
+          line = test;
+        }
       }
-    }
-    if (line) ctx.fillText(line, 540, y);
 
-    ctx.fillStyle = "#45d9ff";
-    ctx.font = "38px Arial";
-    ctx.fillText("SEMANGAT • TERUS BERJUANG", 540, 1690);
-    ctx.fillText((index + 1) + " / " + scenes.length, 540, 1790);
+      if (line) lines.push(line);
+
+      lines.forEach((item, i) => {
+        ctx.fillText(item, 540, y + i * lineHeight);
+      });
+    }
+
+    function drawScene(index, progress) {
+      const img = images[index];
+      const zoom = 1 + progress * 0.09;
+
+      const scale = Math.max(1080 / img.width, 1920 / img.height) * zoom;
+      const w = img.width * scale;
+      const h = img.height * scale;
+      const x = (1080 - w) / 2;
+      const y = (1920 - h) / 2;
+
+      ctx.clearRect(0, 0, 1080, 1920);
+      ctx.drawImage(img, x, y, w, h);
+
+      const overlay = ctx.createLinearGradient(0, 0, 0, 1920);
+      overlay.addColorStop(0, "rgba(0,0,0,0.65)");
+      overlay.addColorStop(0.45, "rgba(0,0,0,0.18)");
+      overlay.addColorStop(1, "rgba(0,0,0,0.75)");
+
+      ctx.fillStyle = overlay;
+      ctx.fillRect(0, 0, 1080, 1920);
+
+      ctx.textAlign = "center";
+      ctx.shadowColor = "rgba(0,0,0,0.8)";
+      ctx.shadowBlur = 12;
+
+      ctx.fillStyle = "#45d9ff";
+      drawWrappedText("RUANG PRODUKTIF", 180, 900, 80, 58);
+
+      ctx.fillStyle = "#ffffff";
+      drawWrappedText(title, 420, 900, 85, 64);
+
+      ctx.fillStyle = "#ffffff";
+      drawWrappedText(scenes[index], 850, 850, 88, 58);
+
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = "#45d9ff";
+      ctx.font = "bold 38px Arial";
+      ctx.fillText("SEMANGAT • TERUS BERJUANG", 540, 1710);
+
+      ctx.font = "32px Arial";
+      ctx.fillText(`${index + 1} / ${scenes.length}`, 540, 1800);
+    }
+
+    function animate(now) {
+      const elapsed = now - sceneStart;
+      const progress = Math.min(elapsed / sceneDuration, 1);
+
+      drawScene(sceneIndex, progress);
+
+      if (progress >= 1) {
+        sceneIndex++;
+
+        if (sceneIndex >= scenes.length) {
+          recorder.stop();
+          return;
+        }
+
+        sceneStart = now;
+      }
+
+      animationFrame = requestAnimationFrame(animate);
+    }
+
+    recorder.start();
+    animationFrame = requestAnimationFrame(animate);
+
+  } catch (error) {
+    console.error(error);
+    status.textContent = "Gagal membuat video: " + error.message;
+    button.disabled = false;
   }
-
-  recorder.start();
-
-  let index = 0;
-  drawScene(index);
-
-  const timer = setInterval(() => {
-    index++;
-    if (index >= scenes.length) {
-      clearInterval(timer);
-      recorder.stop();
-      return;
-    }
-    drawScene(index);
-  }, 4000);
 });
 
 checkAI(); 

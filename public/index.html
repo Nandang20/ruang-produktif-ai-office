@@ -23,6 +23,76 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:1px solid
 .sidegrid{display:grid;grid-template-columns:1.6fr .8fr;gap:14px;margin-top:14px}.panel h2{margin:0 0 8px;font-size:19px}.muted{color:var(--muted)}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.formgrid label{display:block;color:#aec5e3;font-size:12px;margin-bottom:5px}.formgrid select,.formgrid textarea,.formgrid input{width:100%;background:#07172d;border:1px solid #31567d;color:#eff7ff;border-radius:10px;padding:11px}.full{grid-column:1/-1}.formgrid textarea{min-height:90px;resize:vertical}.actions{display:flex;gap:9px;margin-top:10px;align-items:center}.secondary{background:#1b3558;color:#e3f2ff;border-color:#31577d;box-shadow:none}.notice{padding:10px 12px;margin-top:10px;background:#342d1d;border:1px solid #8b7036;color:#ffe3a0;border-radius:10px}.result{white-space:pre-wrap;min-height:90px;background:#07172d;border:1px solid #284a70;padding:12px;border-radius:10px;margin-top:10px}.workerlist{display:grid;gap:8px}.workerrow{display:flex;align-items:center;justify-content:space-between;padding:10px;background:#0a1b35;border:1px solid #25466e;border-radius:12px}.pill{font-size:12px;border-radius:20px;padding:4px 9px;background:#163c4a;color:#7bffcb}.activity{padding:9px 0;border-bottom:1px solid #24415f;color:#c9d9ed;font-size:13px}.progress{height:9px;border-radius:20px;background:#1d3555;overflow:hidden;margin:9px 0}.progress span{display:block;height:100%;width:0;background:linear-gradient(90deg,#35e6b2,#2b9cff);transition:width .4s}
 @media(max-width:900px){.top{height:auto;flex-wrap:wrap;padding:12px}.nav{order:3;overflow:auto;width:100%}.stats{grid-template-columns:repeat(2,1fr)}.office{height:740px}.employee{width:31%;height:35%}.e1{left:2%;bottom:54%}.e2{left:34%;bottom:54%}.e3{left:67%;bottom:54%}.e4{left:18%;bottom:4%}.e5{left:52%;bottom:4%}.sidegrid{grid-template-columns:1fr}.window{width:55%;height:35%}.wall{inset:0 0 65% 0}.floor{height:35%}}
 @media(max-width:520px){.wrap{padding:10px}.stats{gap:7px}.stat{padding:10px}.stat strong{font-size:20px}.office{height:670px}.employee{width:32%;height:36%}.employee .name{font-size:10px;padding:4px}.person{width:76%}.desk{height:20%!important}.roomlabel{font-size:10px}.sign{font-size:16px}.formgrid{grid-template-columns:1fr}.full{grid-column:auto}.nav button{white-space:nowrap;font-size:12px}}
+
+/* ===== ANIMASI PEGAWAI AI ===== */
+
+.employee .person {
+  animation: aiBodyMove 2.2s ease-in-out infinite;
+  transform-origin: center bottom;
+}
+
+.employee .head {
+  animation: aiHeadMove 3s ease-in-out infinite;
+  transform-origin: center bottom;
+}
+
+.employee .arm {
+  animation: aiArmWork 1.1s ease-in-out infinite alternate;
+  transform-origin: top center;
+}
+
+.employee .arm.right {
+  animation-delay: 0.35s;
+}
+
+/* Gerakan badan */
+@keyframes aiBodyMove {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+/* Gerakan kepala */
+@keyframes aiHeadMove {
+  0%, 100% {
+    transform: rotate(0deg);
+  }
+  35% {
+    transform: rotate(-4deg);
+  }
+  70% {
+    transform: rotate(3deg);
+  }
+}
+
+/* Gerakan tangan */
+@keyframes aiArmWork {
+  from {
+    transform: rotate(-8deg);
+  }
+  to {
+    transform: rotate(12deg);
+  }
+}
+
+/* Setiap pegawai bergerak berbeda */
+.e1 .person { animation-delay: 0s; }
+.e2 .person { animation-delay: .4s; }
+.e3 .person { animation-delay: .8s; }
+.e4 .person { animation-delay: 1.2s; }
+.e5 .person { animation-delay: 1.6s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .employee .person,
+  .employee .head,
+  .employee .arm {
+    animation: none;
+  }
+}
+
 </style>
 </head>
 <body>

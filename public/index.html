@@ -478,14 +478,28 @@ document.getElementById("createVideoBtn").addEventListener("click", async () => 
   try {
     status.textContent = "AI sedang menyiapkan adegan video...";
 
-    const sentences = narration.match(/[^.!?]+[.!?]*/g) || [narration];
-    const cleanSentences = sentences.map(s => s.trim()).filter(Boolean);
-    const sceneCount = Math.min(5, cleanSentences.length);
-    const scenes = Array.from({ length: sceneCount }, (_, i) =>
-      cleanSentences
-        .filter((_, j) => j % sceneCount === i)
-        .join(" ")
-    );
+const plannedScenes = Array.isArray(window.currentVideoScenes)
+  ? window.currentVideoScenes
+  : [];
+
+const scenes = plannedScenes.length
+  ? plannedScenes.map(scene => ({
+      visual: scene.visual || "",
+      screenText: scene.screenText || "",
+      camera: scene.camera || "slow zoom in",
+      duration: Number(scene.duration) || 4
+    }))
+  : (() => {
+      const sentences = narration.match(/[^.!?]+[.!?]*/g) || [narration];
+      const cleanSentences = sentences.map(s => s.trim()).filter(Boolean);
+
+      return cleanSentences.slice(0, 5).map(text => ({
+        visual: text,
+        screenText: text,
+        camera: "slow zoom in",
+        duration: 4
+      }));
+    })();
 
     const images = [];
 
@@ -496,7 +510,7 @@ document.getElementById("createVideoBtn").addEventListener("click", async () => 
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-         prompt: `Create a premium cinematic 3D animated movie scene showing ${scenes[i]}. Expressive characters, beautiful environment, dramatic lighting, realistic 3D details, dynamic camera composition, vibrant colors, portrait 9:16, no text, no letters, no watermark.`
+        prompt: `Create a premium cinematic 3D animated movie scene showing ${scenes[i].visual}. Expressive characters, beautiful environment, dramatic lighting, realistic 3D details, dynamic camera composition, vibrant colors, portrait 9:16, no text, no letters, no watermark.`
         })
       });
 
@@ -535,7 +549,6 @@ document.getElementById("createVideoBtn").addEventListener("click", async () => 
 
     const recorder = new MediaRecorder(stream, { mimeType: mime });
     const chunks = [];
-    const sceneDuration = 4000;
     let sceneIndex = 0;
     let sceneStart = performance.now();
     let animationFrame;
@@ -624,7 +637,13 @@ document.getElementById("createVideoBtn").addEventListener("click", async () => 
       drawWrappedText(title, 420, 900, 85, 64);
 
       ctx.fillStyle = "#ffffff";
-      drawWrappedText(scenes[index], 850, 850, 88, 58);
+      drawWrappedText(
+        scenes[index].screenText || scenes[index].visual,
+        850,
+        850,
+        88,
+        58
+      );
 
       ctx.shadowBlur = 0;
       ctx.fillStyle = "#45d9ff";
@@ -636,6 +655,7 @@ document.getElementById("createVideoBtn").addEventListener("click", async () => 
     }
 
     function animate(now) {
+      const sceneDuration = (scenes[sceneIndex].duration || 4) * 1000;
       const elapsed = now - sceneStart;
       const progress = Math.min(elapsed / sceneDuration, 1);
 

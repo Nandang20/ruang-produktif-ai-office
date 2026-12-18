@@ -324,12 +324,55 @@ if (url.pathname === "/api/team-workflow" && request.method === "POST") {
       "\n- Keluarkan hanya 5 kalimat naskah video."
     );
     
-    const video = await runEmployee(
+
+    const videoRaw = await runEmployee(
       "video",
-      "Berdasarkan naskah berikut:\n" + script +
-      "\nBuat storyboard video TikTok vertikal 9:16, " +
-      "lengkap dengan adegan, visual, gerakan, dan durasi."
+      "Kamu adalah sutradara video pendek profesional." +
+      "\nTopik video: " + topic +
+      "\nNaskah:\n" + script +
+      "\nBuat tepat 5 adegan video vertikal 9:16." +
+      "\nSetiap adegan wajib memiliki:" +
+      "\n- visual: deskripsi gambar yang sangat spesifik dan berbeda." +
+      "\n- screenText: teks layar singkat maksimal 6 kata." +
+      "\n- camera: gerakan kamera seperti zoom in, pan, atau tracking." +
+      "\n- duration: durasi dalam detik antara 3 sampai 6." +
+      "\nGunakan gaya visual cinematic 3D animation yang konsisten." +
+      "\nPastikan visual menggambarkan isi kalimat naskah." +
+      "\nJangan membuat laporan atau penjelasan." +
+      "\nKeluarkan HANYA JSON valid dengan format:" +
+      '\n{"scenes":[{"visual":"deskripsi visual","screenText":"teks layar","camera":"zoom in","duration":4}]}'
     );
+
+    let videoPlan;
+
+    try {
+      const jsonMatch = videoRaw.match(/\{[\s\S]*\}/);
+      if (!jsonMatch) throw new Error("JSON storyboard tidak ditemukan.");
+      videoPlan = JSON.parse(jsonMatch[0]);
+    } catch (error) {
+      throw new Error("Storyboard AI Video Creator tidak valid: " + error.message);
+    }
+
+    const videoScenes = (Array.isArray(videoPlan.scenes) ? videoPlan.scenes : [])
+      .slice(0, 5)
+      .map(scene => ({
+        visual: String(scene.visual || ""),
+        screenText: String(scene.screenText || ""),
+        camera: String(scene.camera || "slow zoom in"),
+        duration: Math.min(6, Math.max(3, Number(scene.duration) || 4))
+      }));
+
+    if (videoScenes.length !== 5 || videoScenes.some(scene => !scene.visual)) {
+      throw new Error("AI Video Creator harus menghasilkan 5 adegan dengan visual lengkap.");
+    }
+
+    const video = videoScenes.map((scene, index) =>
+      "Adegan " + (index + 1) +
+      "\nVisual: " + scene.visual +
+      "\nTeks layar: " + scene.screenText +
+      "\nKamera: " + scene.camera +
+      "\nDurasi: " + scene.duration + " detik"
+    ).join("\n\n");
 
     const publisher = await runEmployee(
       "publisher",
@@ -341,13 +384,14 @@ if (url.pathname === "/api/team-workflow" && request.method === "POST") {
     return Response.json({
       ok: true,
       workflow: "completed",
-      team: {
-        manager,
-        researcher: research,
-        scriptwriter: script,
-        video,
-        publisher
-      }
+    team: {
+      manager,
+      researcher: research,
+      scriptwriter: script,
+      video,
+      videoScenes,
+      publisher
+    }
     }, { headers: cors });
 
   } catch (error) {

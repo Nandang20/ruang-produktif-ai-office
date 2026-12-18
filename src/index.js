@@ -324,23 +324,32 @@ if (url.pathname === "/api/team-workflow" && request.method === "POST") {
       "\n- Keluarkan hanya 5 kalimat naskah video."
     );
     
-
     const videoRaw = await runEmployee(
       "video",
-      "Kamu adalah sutradara video pendek profesional." +
+      "Kamu adalah sutradara film pendek, creative director, dan editor video profesional." +
       "\nTopik video: " + topic +
-      "\nNaskah:\n" + script +
-      "\nBuat tepat 5 adegan video vertikal 9:16." +
-      "\nSetiap adegan wajib memiliki:" +
-      "\n- visual: deskripsi gambar yang sangat spesifik dan berbeda." +
-      "\n- screenText: teks layar singkat maksimal 6 kata." +
-      "\n- camera: gerakan kamera seperti zoom in, pan, atau tracking." +
-      "\n- duration: durasi dalam detik antara 3 sampai 6." +
-      "\nGunakan gaya visual cinematic 3D animation yang konsisten." +
-      "\nPastikan visual menggambarkan isi kalimat naskah." +
-      "\nJangan membuat laporan atau penjelasan." +
-      "\nKeluarkan HANYA JSON valid dengan format:" +
-      '\n{"scenes":[{"visual":"deskripsi visual","screenText":"teks layar","camera":"zoom in","duration":4}]}'
+      "\nNaskah sebagai panduan cerita:\n" + script +
+      "\n\nTUGAS UTAMA:" +
+      "\nUbah ide dan pesan naskah menjadi cerita visual yang menarik." +
+      "\nJANGAN menyalin kalimat naskah menjadi teks layar." +
+      "\nJANGAN menjadikan naskah sebagai subtitle." +
+      "\nPikirkan seperti sutradara kreatif: apa yang harus PENONTON LIHAT agar memahami dan tertarik pada cerita?" +
+      "\n\nBUAT TEPAT 5 ADEGAN:" +
+      "\n1. visual: gambarkan kejadian nyata secara spesifik, termasuk karakter, ekspresi, lingkungan, objek, dan aksi." +
+      "\n2. screenText: buat headline kreatif maksimal 5 kata, bukan salinan naskah. Gunakan pertanyaan, kejutan, angka, atau kalimat pemancing rasa penasaran jika cocok." +
+      "\n3. camera: tentukan gerakan kamera yang sesuai dengan aksi dan emosi adegan." +
+      "\n4. duration: durasi 3 sampai 6 detik sesuai kebutuhan cerita." +
+      "\n\nATURAN KREATIF:" +
+      "\n- Setiap adegan harus memiliki visual dan komposisi berbeda." +
+      "\n- Tampilkan aksi dan cerita, bukan hanya karakter berdiri." +
+      "\n- Gunakan metafora visual untuk menjelaskan konsep yang abstrak." +
+      "\n- Buat alur visual: pembuka mengejutkan, masalah, penemuan, manfaat, penutup berkesan." +
+      "\n- Pertahankan karakter utama dan gaya visual yang konsisten." +
+      "\n- Gaya cinematic 3D animation, detail tinggi, pencahayaan dramatis, format vertikal 9:16." +
+      "\n- Teks layar harus singkat, kuat, mudah dibaca, dan berbeda dari kalimat naskah." +
+      "\n- Jangan menambahkan tulisan, huruf, subtitle, atau watermark ke dalam deskripsi gambar." +
+      "\n\nKeluarkan HANYA JSON valid dengan format:" +
+      '\n{"scenes":[{"visual":"deskripsi visual detail","screenText":"headline kreatif","camera":"slow zoom in","duration":4}]}'
     );
 
     let videoPlan;

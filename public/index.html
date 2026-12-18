@@ -510,7 +510,7 @@ const scenes = plannedScenes.length
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-        prompt: `Create a premium cinematic 3D animated movie scene showing ${scenes[i].visual}. Expressive characters, beautiful environment, dramatic lighting, realistic 3D details, dynamic camera composition, vibrant colors, portrait 9:16, no text, no letters, no watermark.`
+        prompt: `Create a highly detailed cinematic 3D animated film frame based strictly on this scene: ${scenes[i].visual}. Show the exact action, subject, emotion, and environment described. Make the story understandable from the image alone. Use expressive characters, realistic body language, meaningful props, detailed foreground and background, cinematic lighting, professional film composition, depth of field, rich visual storytelling, portrait 9:16. Avoid generic scenes, random characters, unrelated objects, posters, captions, text, letters, logos, and watermarks.`
         })
       });
 
@@ -606,14 +606,32 @@ const scenes = plannedScenes.length
     }
 
     function drawScene(index, progress) {
-      const img = images[index];
-      const zoom = 1 + progress * 0.09;
 
-      const scale = Math.max(1080 / img.width, 1920 / img.height) * zoom;
-      const w = img.width * scale;
-      const h = img.height * scale;
-      const x = (1080 - w) / 2;
-      const y = (1920 - h) / 2;
+    const img = images[index];
+    const camera = (scenes[index].camera || "slow zoom in").toLowerCase();
+
+    const zoom = camera.includes("zoom out")
+      ? 1.09 - progress * 0.09
+      : 1 + progress * 0.09;
+
+    const scale = Math.max(1080 / img.width, 1920 / img.height) * zoom;
+    const w = img.width * scale;
+    const h = img.height * scale;
+
+    const panX = camera.includes("pan left")
+      ? -progress * 100
+      : camera.includes("pan right")
+        ? progress * 100
+        : 0;
+
+    const panY = camera.includes("tilt up")
+      ? -progress * 80
+      : camera.includes("tilt down")
+        ? progress * 80
+        : 0;
+
+    const x = (1080 - w) / 2 + panX;
+    const y = (1920 - h) / 2 + panY;
 
       ctx.clearRect(0, 0, 1080, 1920);
       ctx.drawImage(img, x, y, w, h);
